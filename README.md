@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>🧠 Fine-Tuning Qwen2.5-7B for JSON Extraction</h1>
+  <h1>Fine-Tuning Qwen2.5-7B for JSON Extraction</h1>
   <p><em>Extract structured JSON from informal text using QLoRA + DPO</em></p>
 </div>
 
@@ -70,7 +70,7 @@ graph LR
 
 ---
 
-## 🐛 Real Failure Modes Fixed by DPO
+## Real Failure Modes Fixed by DPO
 
 | Failure type | Example (Before DPO) |
 | :--- | :--- |
@@ -82,7 +82,7 @@ graph LR
 
 ---
 
-## 🚀 How to Reproduce
+## How to Reproduce
 
 Open `lora_dpo_json_extraction.ipynb` in Google Colab, connect a T4 GPU, and run the cells in order.
 
@@ -110,7 +110,7 @@ accelerate
 
 ---
 
-## ⚙️ Configurations
+##  Configurations
 
 ### LoRA Config
 ```python
