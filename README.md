@@ -35,7 +35,7 @@ Given an informal natural language input, the model extracts structured event de
 
 ---
 
-## 🛠️ Training Pipeline
+##  Training Pipeline
 
 ```mermaid
 graph LR
