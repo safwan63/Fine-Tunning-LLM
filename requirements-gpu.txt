@@ -1,0 +1,12 @@
+# GPU-only dependencies for Unsloth QLoRA training, AWQ quantization, vLLM serving, and Arize AX
+-r requirements.txt
+unsloth>=2025.1
+transformers>=4.49.0
+peft>=0.14.0
+trl>=0.15.0
+bitsandbytes>=0.45.0
+datasets>=3.0.0
+accelerate>=1.2.0
+autoawq>=0.2.7
+vllm>=0.6.6
+arize-otel>=0.7.0

@@ -28,3 +28,7 @@ venv.bak/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Model artifacts & benchmark outputs
+artifacts/
+benchmarks/results/

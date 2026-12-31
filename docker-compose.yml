@@ -1,0 +1,84 @@
+services:
+  # ---------------------------------------------------------------------------
+  # 1. vLLM OpenAI-compatible inference engine (requires NVIDIA GPU + toolkit)
+  #    Start with GPU profile:
+  #      docker compose --profile gpu up --build
+  # ---------------------------------------------------------------------------
+  vllm:
+    build:
+      context: .
+      dockerfile: Dockerfile.vllm
+    profiles: ["gpu"]
+    environment:
+      MODEL_PATH: ${MODEL_PATH:-Qwen/Qwen2.5-7B-Instruct}
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME:-sovereign-json-7b}
+      VLLM_PORT: "8001"
+      VLLM_QUANTIZATION: ${VLLM_QUANTIZATION:-}
+      VLLM_MAX_NUM_SEQS: ${VLLM_MAX_NUM_SEQS:-64}
+      VLLM_MAX_NUM_BATCHED_TOKENS: ${VLLM_MAX_NUM_BATCHED_TOKENS:-4096}
+      VLLM_MAX_MODEL_LEN: ${VLLM_MAX_MODEL_LEN:-2048}
+      VLLM_GPU_MEM_UTIL: ${VLLM_GPU_MEM_UTIL:-0.90}
+      VLLM_KV_CACHE_DTYPE: ${VLLM_KV_CACHE_DTYPE:-auto}
+      VLLM_ENABLE_PREFIX_CACHING: ${VLLM_ENABLE_PREFIX_CACHING:-true}
+      VLLM_ENABLE_CHUNKED_PREFILL: ${VLLM_ENABLE_CHUNKED_PREFILL:-true}
+      VLLM_ENABLE_LORA: ${VLLM_ENABLE_LORA:-false}
+      VLLM_LORA_NAME: ${VLLM_LORA_NAME:-json-extractor-dpo}
+      VLLM_LORA_PATH: ${VLLM_LORA_PATH:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+    ports:
+      - "8001:8001"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+      - ./artifacts:/artifacts:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  # ---------------------------------------------------------------------------
+  # 2. Arize Phoenix — local self-hosted LLM observability UI & OTLP collector
+  # ---------------------------------------------------------------------------
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"   # Web UI + HTTP OTLP collector (/v1/traces)
+      - "4317:4317"   # gRPC OTLP collector
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - phoenix_data:/mnt/data
+
+  # ---------------------------------------------------------------------------
+  # 3. FastAPI JSON Extraction Gateway
+  #    Default INFERENCE_BACKEND=mock lets CPU-only users smoke test immediately;
+  #    set INFERENCE_BACKEND=vllm in .env when running with --profile gpu.
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      INFERENCE_BACKEND: ${INFERENCE_BACKEND:-mock}
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME:-sovereign-json-7b}
+      VLLM_BASE_URL: ${VLLM_BASE_URL:-http://vllm:8001/v1}
+      ARIZE_PROJECT_NAME: ${ARIZE_PROJECT_NAME:-sovereign-ai-engine}
+      PHOENIX_COLLECTOR_ENDPOINT: ${PHOENIX_COLLECTOR_ENDPOINT:-http://phoenix:6006/v1/traces}
+      ARIZE_SPACE_ID: ${ARIZE_SPACE_ID:-}
+      ARIZE_API_KEY: ${ARIZE_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - phoenix
+
+volumes:
+  hf_cache:
+  phoenix_data:

@@ -1,0 +1,20 @@
+# GPU container for self-hosted vLLM inference on on-prem GPU / private GPU VM
+FROM vllm/vllm-openai:latest
+
+WORKDIR /app
+COPY inference ./inference
+
+ENV MODEL_PATH=Qwen/Qwen2.5-7B-Instruct \
+    SERVED_MODEL_NAME=sovereign-json-7b \
+    VLLM_HOST=0.0.0.0 \
+    VLLM_PORT=8001 \
+    VLLM_MAX_NUM_SEQS=64 \
+    VLLM_MAX_NUM_BATCHED_TOKENS=4096 \
+    VLLM_MAX_MODEL_LEN=2048 \
+    VLLM_GPU_MEM_UTIL=0.90 \
+    VLLM_ENABLE_PREFIX_CACHING=true \
+    VLLM_ENABLE_CHUNKED_PREFILL=true
+
+EXPOSE 8001
+
+ENTRYPOINT ["python3", "inference/vllm_server.py"]
